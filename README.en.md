@@ -70,12 +70,16 @@ Move `build/D3NoMoreHelper.app` to your Applications folder and open it.
 
 The app needs permission to detect keys and send them to the game. Click **Open Settings** in the app, then turn on D3 NoMoreHelper under **System Settings → Privacy & Security → Accessibility**. You don't need to relaunch it.
 
-If the app stops working after a rebuild even though access is on, remove it from the list and add it again. Default builds use an ad-hoc signature, so macOS treats each build as a different app.
+If the app stops working after a rebuild even though access is on, clear the old permission and start again from **Open Settings**. Turning the switch off and on does not help. Default builds use an ad-hoc signature, so macOS treats each build as a different app.
+
+```bash
+tccutil reset Accessibility io.github.koreazombie.d3nomorehelper
+```
 
 ## How to use
 
 1. Click the **Start/Stop key** keycap and press the key you want. `Esc` clears it.
-2. Click a skill keycap, press the key you use in the game, and enter an interval below it. `1000` is one second and `0` is off.
+2. The skill keycaps start with the game's default keys (`1` to `4`, left click, right click). Enter an interval below each skill you want to repeat. `1000` is one second and `0` is off. If you changed a key in the game, click its keycap and press the new key. To choose left or right click, right-click the keycap.
 3. Go back to the game and press the Start/Stop key.
 
 The shortest interval is 10 ms. Very short intervals can keep other skills from being cast, so start high and work down. The Start/Stop key also reacts while you type in chat, so prefer `` ` ``, a function key or a side mouse button over a letter.
@@ -89,6 +93,12 @@ The shortest interval is 10 ms. Very short intervals can keep other skills from 
 
 ```bash
 swift test
+```
+
+If you see `plugin for module 'TestingMacros' not found`, point Swift to the plugin.
+
+```bash
+swift test -Xswiftc -plugin-path -Xswiftc /Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing
 ```
 
 - `Sources/HelperCore`: settings, repeat rules, timers and click guard. Testable without an interface.

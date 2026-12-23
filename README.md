@@ -70,12 +70,16 @@ cd d3noMoreHelper && scripts/build-app.sh
 
 키를 감지하고 게임에 보내려면 권한이 필요합니다. 앱에서 **권한 설정 열기**를 누르고 **시스템 설정 → 개인정보 보호 및 보안 → 손쉬운 사용**에서 D3 NoMoreHelper를 켜세요. 앱을 다시 실행할 필요는 없습니다.
 
-다시 빌드한 뒤 권한이 켜져 있는데도 동작하지 않으면, 목록에서 앱을 지우고 다시 추가하세요. 기본 빌드는 임시 서명이라 빌드할 때마다 macOS가 다른 앱으로 봅니다.
+다시 빌드한 뒤 권한이 켜져 있는데도 동작하지 않으면, 옛 권한을 지우고 **권한 설정 열기**부터 다시 하세요. 스위치를 껐다 켜는 것으로는 풀리지 않습니다. 기본 빌드는 임시 서명이라 빌드할 때마다 macOS가 다른 앱으로 봅니다.
+
+```bash
+tccutil reset Accessibility io.github.koreazombie.d3nomorehelper
+```
 
 ## 사용법
 
 1. **시작/정지 키**의 키캡을 누르고 원하는 키를 입력합니다. `Esc`를 누르면 지워집니다.
-2. 기술 키캡에 게임에서 쓰는 키를 등록하고, 아래에 반복 간격을 적습니다. `1000`은 1초이고 `0`은 끔입니다.
+2. 기술 키캡에는 게임 기본 키(`1`~`4`, 좌클릭, 우클릭)가 들어 있습니다. 쓸 기술 아래에 반복 간격을 적습니다. `1000`은 1초이고 `0`은 끔입니다. 게임에서 키를 바꿨다면 키캡을 누르고 새 키를 입력하세요. 좌클릭과 우클릭은 키캡을 우클릭해 고릅니다.
 3. 게임으로 돌아가 시작/정지 키를 누릅니다.
 
 간격은 최소 10ms입니다. 너무 짧으면 다른 기술이 나가지 않을 수 있으니 넉넉한 값에서 줄여 가세요. 채팅 중에도 시작/정지 키가 인식되므로 글자 키보다는 `` ` ``나 기능 키, 마우스 옆 버튼을 추천합니다.
@@ -89,6 +93,12 @@ cd d3noMoreHelper && scripts/build-app.sh
 
 ```bash
 swift test
+```
+
+`plugin for module 'TestingMacros' not found` 오류가 나면 플러그인 위치를 알려 주세요.
+
+```bash
+swift test -Xswiftc -plugin-path -Xswiftc /Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing
 ```
 
 - `Sources/HelperCore`: 설정, 반복 규칙, 타이머, 클릭 보호. 화면 없이 테스트할 수 있습니다.

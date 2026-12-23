@@ -102,13 +102,15 @@ private struct SectionTitle: View {
     }
 }
 
+/// Saves on every keystroke: people type a number and go straight back to the
+/// game, without Return, and the field keeps its focus in the background.
 private struct IntervalField: View {
     @Binding var value: Int
     var label: String
 
     var body: some View {
         HStack(spacing: 3) {
-            TextField(label, value: $value, format: .number.grouping(.never))
+            TextField(label, text: text)
                 .labelsHidden()
                 .textFieldStyle(.plain)
                 .multilineTextAlignment(.trailing)
@@ -122,9 +124,10 @@ private struct IntervalField: View {
         .background(.background.opacity(0.7), in: .rect(cornerRadius: 7))
         .help(L("반복 간격입니다. 0이면 꺼지고, 10ms보다 짧으면 10ms로 동작합니다.",
             "Repeat interval. 0 is off; anything below 10 ms runs at 10 ms."))
-        .onChange(of: value) { _, new in
-            if new < 0 || new > HelperConfig.maximumIntervalMs { value = HelperConfig.clampInterval(new) }
-        }
+    }
+
+    private var text: Binding<String> {
+        Binding(get: { String(value) }, set: { value = HelperConfig.typedInterval($0) })
     }
 }
 
@@ -170,6 +173,15 @@ private struct StatusCard: View {
                     .labelStyle(StatusDotStyle(color: model.isGameActive ? .green : model.isGameRunning ? .yellow : .gray))
                     .font(.callout)
                     .foregroundStyle(.secondary)
+                if !model.config.hasActiveSkill {
+                    Label(
+                        L("반복할 기술이 없습니다. 기술 아래에 간격을 적으세요.",
+                            "No skill to repeat. Enter an interval below a skill."),
+                        systemImage: "exclamationmark.triangle.fill"
+                    )
+                    .font(.callout)
+                    .foregroundStyle(.orange)
+                }
             }
             Spacer()
             Text(L("시작/정지 키", "Start/Stop key")).font(.callout).foregroundStyle(.secondary)
@@ -214,7 +226,8 @@ private struct SkillBar: View {
             HStack {
                 SectionTitle(
                     title: L("기술", "Skills"),
-                    detail: L("키캡을 누르고 키를 입력하세요. Esc는 지우기입니다.", "Click a keycap, then press a key. Esc clears it."))
+                    detail: L("키캡을 누르고 키를 입력하세요. 마우스 클릭은 키캡을 우클릭해 고릅니다.",
+                        "Click a keycap, then press a key. Right-click it to choose a mouse click."))
                 Spacer()
                 Picker(L("세팅", "Setup"), selection: $config.selectedSetup) {
                     ForEach(0..<HelperConfig.setupCount, id: \.self) { Text(L("세팅 \($0 + 1)", "Setup \($0 + 1)")) }

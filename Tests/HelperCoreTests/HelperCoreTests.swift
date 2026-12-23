@@ -41,6 +41,34 @@ private func sampleConfig() -> HelperConfig {
         #expect(try HelperConfig.decoded(from: config.encoded()) == config)
     }
 
+    @Test func startsWithTheGamesDefaultSkillKeysTurnedOff() {
+        for setup in HelperConfig().setups {
+            #expect(setup.map { $0.key?.displayName } == ["1", "2", "3", "4", "Mouse Left", "Mouse Right"])
+            #expect(setup.allSatisfy { $0.intervalMs == 0 })
+        }
+        #expect(HelperConfig().conflictingKeys.isEmpty)
+    }
+
+    @Test func readsTypedIntervals() {
+        #expect(HelperConfig.typedInterval("") == 0)
+        #expect(HelperConfig.typedInterval("0") == 0)
+        #expect(HelperConfig.typedInterval("5") == 5)
+        #expect(HelperConfig.typedInterval("01,000") == 1000)
+        #expect(HelperConfig.typedInterval("-250 ms") == 250)
+        #expect(HelperConfig.typedInterval(String(repeating: "9", count: 40)) == HelperConfig.maximumIntervalMs)
+    }
+
+    @Test func knowsWhetherAnySkillWouldRepeat() {
+        var config = HelperConfig()
+        #expect(!config.hasActiveSkill)
+        config.setups[1][0].intervalMs = 500
+        #expect(!config.hasActiveSkill)
+        config.selectedSetup = 1
+        #expect(config.hasActiveSkill)
+        config.setups[1][0].key = nil
+        #expect(!config.hasActiveSkill)
+    }
+
     @Test func repairsHandEditedSizesAndRanges() {
         var config = HelperConfig()
         config.setups = [[SkillKey(key: one, intervalMs: 3)]]

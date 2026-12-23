@@ -2,7 +2,8 @@ import AppKit
 import HelperCore
 import SwiftUI
 
-/// A keycap. Click it, then press a key or button to record it. Esc clears.
+/// A keycap. Click it, then press a key or extra mouse button to record it; Esc
+/// clears, and a second click cancels. Left and right click come from the menu.
 struct KeyRecorder: NSViewRepresentable {
     @Binding var key: InputKey?
     var label: String
@@ -45,7 +46,7 @@ final class RecorderView: NSView {
     override func isAccessibilityElement() -> Bool { true }
     override func accessibilityRole() -> NSAccessibility.Role? { .button }
     override func accessibilityValue() -> Any? { key?.displayName ?? "" }
-    override func accessibilityPerformPress() -> Bool { window?.makeFirstResponder(self) ?? false }
+    override func accessibilityPerformPress() -> Bool { toggleRecording() }
 
     override func becomeFirstResponder() -> Bool {
         needsDisplay = true
@@ -65,17 +66,29 @@ final class RecorderView: NSView {
         if let change = InputMonitor.changes(in: event).first, change.isDown { record(change.key) }
     }
 
-    override func mouseDown(with event: NSEvent) {
-        if !isRecording {
-            window?.makeFirstResponder(self)
-        } else if allowsPrimaryButtons {
-            record(.mouseLeft)
-        }
+    override func mouseDown(with event: NSEvent) { toggleRecording() }
+
+    @discardableResult
+    private func toggleRecording() -> Bool {
+        window?.makeFirstResponder(isRecording ? nil : self) ?? false
     }
 
-    override func rightMouseDown(with event: NSEvent) {
-        if isRecording, allowsPrimaryButtons { record(.mouseRight) }
+    override func menu(for event: NSEvent) -> NSMenu? {
+        guard allowsPrimaryButtons else { return nil }
+        let menu = NSMenu()
+        func add(_ title: String, _ action: Selector) {
+            menu.addItem(withTitle: title, action: action, keyEquivalent: "").target = self
+        }
+        add(L("좌클릭으로 지정", "Use Left Click"), #selector(useLeftClick))
+        add(L("우클릭으로 지정", "Use Right Click"), #selector(useRightClick))
+        menu.addItem(.separator())
+        add(L("지우기", "Clear"), #selector(clearKey))
+        return menu
     }
+
+    @objc private func useLeftClick() { record(.mouseLeft) }
+    @objc private func useRightClick() { record(.mouseRight) }
+    @objc private func clearKey() { record(nil) }
 
     override func otherMouseDown(with event: NSEvent) {
         if isRecording { record(.mouse(event.buttonNumber)) }

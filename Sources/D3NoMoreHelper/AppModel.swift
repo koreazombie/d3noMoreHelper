@@ -115,7 +115,7 @@ final class AppModel {
 
     func reset() {
         let alert = NSAlert()
-        alert.messageText = L("모든 설정을 비울까요?", "Clear all settings?")
+        alert.messageText = L("처음 설정으로 되돌릴까요?", "Go back to the default settings?")
         alert.informativeText = L("저장하지 않은 설정은 사라집니다.", "Settings you have not saved to a file will be lost.")
         alert.addButton(withTitle: L("새로 만들기", "New"))
         alert.addButton(withTitle: L("취소", "Cancel"))

@@ -47,12 +47,17 @@ public struct HelperConfig: Codable, Equatable, Sendable {
     public static let minimumIntervalMs = 10
     public static let maximumIntervalMs = 3_600_000
 
+    /// The game's default skill bar: 1 to 4, left click and right click. All off.
+    public static let defaultSkills = [
+        InputKey.key(0x12), .key(0x13), .key(0x14), .key(0x15), .mouseLeft, .mouseRight,
+    ].map { SkillKey(key: $0) }
+
     public var version = Self.currentVersion
     public var toggleKey: InputKey?
     public var leftClick = HoldRepeat(key: .mouseLeft)
     public var rightClick = HoldRepeat(key: .mouseRight)
     public var selectedSetup = 0
-    public var setups = Array(repeating: Array(repeating: SkillKey(), count: skillCount), count: setupCount)
+    public var setups = Array(repeating: defaultSkills, count: setupCount)
     public var singleRepeats = Array(repeating: HoldRepeat(), count: singleRepeatCount)
     public var pauseKeys = [InputKey?](repeating: nil, count: pauseKeyCount)
     public var clickGuard = ClickGuardConfig()
@@ -60,6 +65,8 @@ public struct HelperConfig: Codable, Equatable, Sendable {
     public init() {}
 
     public var activeSkills: [SkillKey] { setups[selectedSetup] }
+    /// Whether starting would repeat anything at all.
+    public var hasActiveSkill: Bool { activeSkills.contains { $0.key != nil && $0.intervalMs > 0 } }
 
     // MARK: Files
 
@@ -106,6 +113,14 @@ public struct HelperConfig: Codable, Equatable, Sendable {
     /// 0 stays 0 (off); anything else lands in the supported range.
     public static func clampInterval(_ value: Int) -> Int {
         value <= 0 ? 0 : min(max(value, minimumIntervalMs), maximumIntervalMs)
+    }
+
+    /// The interval in a field that is still being typed in. The minimum is not
+    /// applied here, or typing the 5 of 500 would turn it into 10; `normalized()`
+    /// applies it before anything repeats.
+    public static func typedInterval(_ text: String) -> Int {
+        let digits = text.filter { $0.isASCII && $0.isNumber }
+        return digits.isEmpty ? 0 : min(Int(digits) ?? .max, maximumIntervalMs)
     }
 
     // MARK: Conflicts
