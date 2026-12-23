@@ -4,6 +4,8 @@
 
 # D3 NoMoreHelper
 
+### [⬇ Download](https://github.com/koreazombie/d3noMoreHelper/releases/latest/download/D3NoMoreHelper.zip)
+
 **A key repeater for Diablo III on Apple silicon Macs**
 
 [한국어](README.md)
