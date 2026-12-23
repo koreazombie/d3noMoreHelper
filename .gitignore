@@ -1,0 +1,73 @@
+# Build output
+/.build/
+/build/
+/dist/
+/DerivedData/
+*.app/
+*.dSYM/
+*.xcarchive/
+*.zip
+*.dmg
+*.pkg
+
+# SwiftPM and Xcode (Package.swift is the source of truth; there are no dependencies)
+/.swiftpm/
+/Packages/
+/Package.resolved
+*.xcodeproj/
+*.xcworkspace/
+xcuserdata/
+*.xcuserstate
+*.xcresult/
+*.profraw
+*.profdata
+
+# Generated icon source images
+*.iconset/
+
+# Personal helper settings
+*.d3nmh
+
+# Secrets and signing material
+.env
+.env.*
+!.env.example
+*.p8
+*.p12
+*.pem
+*.key
+*.cer
+*.certSigningRequest
+*.mobileprovision
+*.provisionprofile
+*.keychain
+*.keychain-db
+AuthKey_*
+credentials*.json
+secrets*
+
+# Logs and crash reports
+*.log
+*.crash
+*.ips
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+Icon?
+
+# Editors and local tools
+.vscode/
+.idea/
+*.swp
+*~
+.claude/
+CLAUDE.local.md
+.mcp.json
+
+# Local reference copy of the project that inspired this one
+/repo/
