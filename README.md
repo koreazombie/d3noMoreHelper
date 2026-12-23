@@ -50,7 +50,15 @@
 
 ## 설치
 
-아직 배포 파일이 없어 직접 빌드해야 합니다. Xcode 없이 명령줄 도구(Swift 6 이상)만 있으면 됩니다.
+1. [D3NoMoreHelper.zip](https://github.com/koreazombie/d3noMoreHelper/releases/latest/download/D3NoMoreHelper.zip)을 내려받아 압축을 풉니다.
+2. `D3NoMoreHelper.app`을 응용 프로그램 폴더로 옮기고 엽니다.
+3. macOS가 막으면 창을 닫고 **시스템 설정 → 개인정보 보호 및 보안**으로 갑니다. 아래쪽에서 D3NoMoreHelper 옆의 **그래도 열기**를 누릅니다. 처음 한 번만 하면 됩니다.
+
+macOS가 막는 이유는 이 앱이 Apple의 유료 개발자 인증(공증)을 받지 않았기 때문입니다. 꺼려지면 아래 방법으로 직접 빌드하세요. 버전별 파일과 변경 내용은 [릴리스](https://github.com/koreazombie/d3noMoreHelper/releases/latest)에 있습니다.
+
+### 직접 빌드하기
+
+Xcode 없이 명령줄 도구(Swift 6 이상)만 있으면 됩니다.
 
 ```bash
 xcode-select --install
@@ -70,7 +78,7 @@ cd d3noMoreHelper && scripts/build-app.sh
 
 키를 감지하고 게임에 보내려면 권한이 필요합니다. 앱에서 **권한 설정 열기**를 누르고 **시스템 설정 → 개인정보 보호 및 보안 → 손쉬운 사용**에서 D3 NoMoreHelper를 켜세요. 앱을 다시 실행할 필요는 없습니다.
 
-다시 빌드한 뒤 권한이 켜져 있는데도 동작하지 않으면, 옛 권한을 지우고 **권한 설정 열기**부터 다시 하세요. 스위치를 껐다 켜는 것으로는 풀리지 않습니다. 기본 빌드는 임시 서명이라 빌드할 때마다 macOS가 다른 앱으로 봅니다.
+앱을 새 버전으로 바꾸거나 다시 빌드한 뒤 권한이 켜져 있는데도 동작하지 않으면, 옛 권한을 지우고 **권한 설정 열기**부터 다시 하세요. 스위치를 껐다 켜는 것으로는 풀리지 않습니다. 임시 서명을 쓰기 때문에 빌드가 바뀔 때마다 macOS가 다른 앱으로 봅니다.
 
 ```bash
 tccutil reset Accessibility io.github.koreazombie.d3nomorehelper

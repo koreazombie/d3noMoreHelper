@@ -50,7 +50,15 @@ Diablo IV and Diablo II: Resurrected have no Mac version and are not supported.
 
 ## Install
 
-There is no prebuilt download yet, so you need to build the app. The command line tools (Swift 6 or later) are enough; Xcode is not required.
+1. Download [D3NoMoreHelper.zip](https://github.com/koreazombie/d3noMoreHelper/releases/latest/download/D3NoMoreHelper.zip) and unzip it.
+2. Move `D3NoMoreHelper.app` to your Applications folder and open it.
+3. If macOS blocks it, close the message and go to **System Settings → Privacy & Security**. Near the bottom, click **Open Anyway** next to D3NoMoreHelper. You only need to do this once.
+
+macOS blocks the app because it is not notarized, which requires a paid Apple developer account. If you would rather not run it that way, build it yourself as described below. Every version and its changes are listed under [Releases](https://github.com/koreazombie/d3noMoreHelper/releases/latest).
+
+### Build it yourself
+
+The command line tools (Swift 6 or later) are enough; Xcode is not required.
 
 ```bash
 xcode-select --install
@@ -70,7 +78,7 @@ Move `build/D3NoMoreHelper.app` to your Applications folder and open it.
 
 The app needs permission to detect keys and send them to the game. Click **Open Settings** in the app, then turn on D3 NoMoreHelper under **System Settings → Privacy & Security → Accessibility**. You don't need to relaunch it.
 
-If the app stops working after a rebuild even though access is on, clear the old permission and start again from **Open Settings**. Turning the switch off and on does not help. Default builds use an ad-hoc signature, so macOS treats each build as a different app.
+If the app stops working after an update or a rebuild even though access is on, clear the old permission and start again from **Open Settings**. Turning the switch off and on does not help. The app uses an ad-hoc signature, so macOS treats each build as a different app.
 
 ```bash
 tccutil reset Accessibility io.github.koreazombie.d3nomorehelper
