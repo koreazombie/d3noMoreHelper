@@ -11,6 +11,7 @@ final class AppModel {
         didSet { if config != oldValue { configChanged() } }
     }
     private(set) var isRunning = false
+    private(set) var suspension: Suspension?
     private(set) var isTrusted = false
     private(set) var isGameRunning = false
     private(set) var isGameActive = false
@@ -31,6 +32,8 @@ final class AppModel {
             .flatMap { try? HelperConfig.decoded(from: $0) } ?? HelperConfig()
         engine = RepeatEngine(sink: sink) { running in
             Task { @MainActor in AppModel.shared.isRunning = running }
+        } onSuspensionChange: { suspension in
+            Task { @MainActor in AppModel.shared.suspension = suspension }
         }
     }
 

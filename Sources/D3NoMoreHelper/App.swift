@@ -5,6 +5,15 @@ struct D3NoMoreHelperApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
     private let model = AppModel.shared
 
+    private var icon: String {
+        guard model.isRunning else { return "keyboard" }
+        return switch model.suspension {
+        case .chat: "ellipsis.bubble.fill"
+        case .portal: "house.fill"
+        case nil: "keyboard.fill"
+        }
+    }
+
     var body: some Scene {
         Window("D3 NoMoreHelper", id: "main") { ContentView(model: model) }
             .windowResizability(.contentSize)
@@ -12,7 +21,7 @@ struct D3NoMoreHelperApp: App {
         MenuBarExtra {
             MenuContent(model: model)
         } label: {
-            Image(systemName: model.isRunning ? "keyboard.fill" : "keyboard")
+            Image(systemName: icon)
                 .accessibilityLabel("D3 NoMoreHelper")
         }
     }

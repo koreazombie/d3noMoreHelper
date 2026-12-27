@@ -107,6 +107,8 @@ private struct SectionTitle: View {
 private struct IntervalField: View {
     @Binding var value: Int
     var label: String
+    var help = L("반복 간격입니다. 0이면 꺼지고, 10ms보다 짧으면 10ms로 동작합니다.",
+        "Repeat interval. 0 is off; anything below 10 ms runs at 10 ms.")
 
     var body: some View {
         HStack(spacing: 3) {
@@ -122,8 +124,7 @@ private struct IntervalField: View {
         .padding(.vertical, 5)
         .frame(width: 76)
         .background(.background.opacity(0.7), in: .rect(cornerRadius: 7))
-        .help(L("반복 간격입니다. 0이면 꺼지고, 10ms보다 짧으면 10ms로 동작합니다.",
-            "Repeat interval. 0 is off; anything below 10 ms runs at 10 ms."))
+        .help(help)
     }
 
     private var text: Binding<String> {
@@ -173,6 +174,14 @@ private struct StatusCard: View {
                     .labelStyle(StatusDotStyle(color: model.isGameActive ? .green : model.isGameRunning ? .yellow : .gray))
                     .font(.callout)
                     .foregroundStyle(.secondary)
+                if model.suspension == .portal, model.config.portalPause.waitsForStartKey {
+                    Label(
+                        L("시작 키를 누르면 이어집니다.", "Press the start key to resume."),
+                        systemImage: "house.fill"
+                    )
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                }
                 if !model.config.hasActiveSkill {
                     Label(
                         L("반복할 기술이 없습니다. 기술 아래에 간격을 적으세요.",
@@ -195,6 +204,11 @@ private struct StatusCard: View {
 
     private var title: String {
         guard model.isRunning else { return L("정지됨", "Stopped") }
+        switch model.suspension {
+        case .chat: return L("채팅 중이라 멈춤", "Paused for chat")
+        case .portal: return L("귀환해서 멈춤", "Paused for town portal")
+        case nil: break
+        }
         return model.isGameActive ? L("반복 중", "Repeating") : L("게임을 기다리는 중", "Waiting for the game")
     }
 
@@ -325,6 +339,33 @@ private struct PauseKeys: View {
                         isConflicting: config.pauseKeys[index].map(conflicts.contains) ?? false)
                 }
             }
+            Divider()
+            HStack {
+                SectionTitle(
+                    title: L("채팅 중 멈춤", "Pause in chat"),
+                    detail: L("Enter로 열면 멈추고, 닫으면 이어집니다.", "Return pauses; closing chat resumes."))
+                Spacer()
+                Toggle(L("채팅 중 멈춤", "Pause in chat"), isOn: $config.pausesInChat)
+                    .toggleStyle(.switch).labelsHidden()
+            }
+            Divider()
+            SectionTitle(
+                title: L("귀환하면 멈춤", "Pause for town portal"),
+                detail: config.portalPause.waitsForStartKey
+                    ? L("귀환 키를 누르면 시작 키를 누를 때까지 멈춥니다.", "The portal key pauses until you press start.")
+                    : L("귀환 키를 누르면 적은 시간만큼 모두 멈춥니다.", "The portal key stops everything for this long."))
+            HStack(spacing: 8) {
+                KeyRecorder(
+                    key: $config.portalPause.key, label: L("귀환 키", "Portal key"),
+                    isConflicting: config.portalPause.isEnabled
+                        && config.portalPause.key.map(conflicts.contains) ?? false)
+                if !config.portalPause.waitsForStartKey {
+                    IntervalField(
+                        value: $config.portalPause.durationMs, label: L("귀환 중 멈출 시간", "Portal pause length"),
+                        help: L("멈춰 있을 시간입니다. 0이면 끕니다.", "How long to stay paused. 0 is off."))
+                }
+            }
+            Toggle(L("시작 키를 누를 때까지 멈춤", "Stay paused until start"), isOn: $config.portalPause.waitsForStartKey)
         }
         .card()
     }

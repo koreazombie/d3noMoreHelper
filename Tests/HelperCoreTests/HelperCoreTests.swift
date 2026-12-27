@@ -24,6 +24,13 @@ private func sampleConfig() -> HelperConfig {
         #expect(InputKey.key(0x1D).displayName == "0")
     }
 
+    @Test func onlyMouseAndFunctionKeysAreNotTyping() {
+        for key in [InputKey.mouse(2), .key(0x7A), .key(0x5A)] { #expect(!key.isUsedForTyping) }  // F1, F20
+        for key in [InputKey.key(0x03), .key(0x75), toggle, shift, one, .key(0x7F)] {  // F, Forward Delete, ...
+            #expect(key.isUsedForTyping)
+        }
+    }
+
     @Test func namesAreUnique() {
         #expect(Set(InputKey.keyNames.values).count == InputKey.keyNames.count)
     }
@@ -39,6 +46,30 @@ private func sampleConfig() -> HelperConfig {
         config.setups[2][5] = SkillKey(key: .mouseRight, intervalMs: 30)
         config.clickGuard = ClickGuardConfig(isEnabled: true, resolution: .r2560x1440)
         #expect(try HelperConfig.decoded(from: config.encoded()) == config)
+    }
+
+    @Test func readsSettingsSavedBeforeChatPause() throws {
+        var config = sampleConfig()
+        config.pausesInChat = false
+        #expect(try HelperConfig.decoded(from: config.encoded()).pausesInChat == false)
+        var old = try #require(JSONSerialization.jsonObject(with: config.encoded()) as? [String: Any])
+        old["pausesInChat"] = nil
+        old["portalPause"] = nil
+        config.pausesInChat = true
+        #expect(try HelperConfig.decoded(from: JSONSerialization.data(withJSONObject: old)) == config)
+    }
+
+    @Test func readsPortalSettingsSavedBeforeWaitingForTheStartKey() throws {
+        var config = sampleConfig()
+        config.portalPause.durationMs = 1_234
+        config.portalPause.waitsForStartKey = false
+        #expect(try HelperConfig.decoded(from: config.encoded()) == config)
+        var old = try #require(JSONSerialization.jsonObject(with: config.encoded()) as? [String: Any])
+        var portal = try #require(old["portalPause"] as? [String: Any])
+        portal["waitsForStartKey"] = nil
+        old["portalPause"] = portal
+        config.portalPause.waitsForStartKey = true
+        #expect(try HelperConfig.decoded(from: JSONSerialization.data(withJSONObject: old)) == config)
     }
 
     @Test func startsWithTheGamesDefaultSkillKeysTurnedOff() {
@@ -235,6 +266,140 @@ private final class RecordingSink: InputSink, @unchecked Sendable {
         try await wait(60)
         #expect(sink.count(one) == 1)
         engine.shutDown()
+    }
+
+    /// Presses `keys` one after another and tells whether skills repeat afterwards.
+    private func repeats(
+        after keys: [InputKey], toggleKey: InputKey = .mouse(2), change: (inout HelperConfig) -> Void = { _ in }
+    ) async throws -> Bool {
+        let sink = RecordingSink()
+        let engine = RepeatEngine(sink: sink) { _ in }
+        var config = sampleConfig()
+        config.toggleKey = toggleKey
+        change(&config)
+        engine.update(config: config)
+        engine.setGameActive(true)
+        engine.setRunning(true)
+        for key in keys {
+            engine.handle(key, isDown: true)
+            engine.handle(key, isDown: false)
+        }
+        try await wait(40)
+        let before = sink.count(one)
+        try await wait(100)
+        engine.shutDown()
+        return sink.count(one) > before
+    }
+
+    @Test func chatPausesUntilItCloses() async throws {
+        let enter = InputKey.key(0x24), numEnter = InputKey.key(0x4C), esc = InputKey.key(0x35)
+        #expect(try await !repeats(after: [enter]))
+        #expect(try await !repeats(after: [numEnter, two, two]))
+        #expect(try await repeats(after: [enter, two, enter]))
+        #expect(try await repeats(after: [enter, two, esc]))
+        #expect(try await repeats(after: [esc]))
+        #expect(try await !repeats(after: [esc, enter]))
+    }
+
+    @Test func chatPauseCanBeTurnedOff() async throws {
+        #expect(try await repeats(after: [.key(0x24)]) { $0.pausesInChat = false })
+        // Return as a control key is not a chat key.
+        #expect(try await repeats(after: [.key(0x24)]) { $0.pauseKeys[0] = .key(0x24) })
+    }
+
+    @Test func startKeyDuringChat() async throws {
+        let enter = InputKey.key(0x24)
+        // A button cannot be part of a message, so it means "go".
+        #expect(try await repeats(after: [enter, .mouse(2)]))
+        // A letter is typed, and changes nothing once the chat closes.
+        #expect(try await !repeats(after: [enter, toggle], toggleKey: toggle))
+        #expect(try await repeats(after: [enter, toggle, enter], toggleKey: toggle))
+    }
+
+    @Test func portalPausesUntilTheStartKey() async throws {
+        let portal = InputKey.key(0x11), enter = InputKey.key(0x24), start = InputKey.mouse(2)
+        // The saved time plays no part.
+        #expect(try await !repeats(after: [portal]) { $0.portalPause.durationMs = 30 })
+        #expect(try await !repeats(after: [portal, portal]) { $0.portalPause.durationMs = 0 })
+        #expect(try await repeats(after: [portal, start]))
+        #expect(try await !repeats(after: [portal, start, start]))
+        // Chatting in town does not end the pause.
+        #expect(try await !repeats(after: [portal, enter, enter]))
+        #expect(try await repeats(after: [portal, enter, start]))
+        // A portal while stopped leaves the start key as it is.
+        #expect(try await repeats(after: [start, portal, start]))
+    }
+
+    @Test func holdRepeatsStillWorkAfterAPortalWhileStopped() async throws {
+        let sink = RecordingSink()
+        let engine = RepeatEngine(sink: sink) { _ in }
+        var config = sampleConfig()
+        config.singleRepeats[0] = HoldRepeat(trigger: .key(0x07), key: two, intervalMs: 20)
+        engine.update(config: config)
+        engine.setGameActive(true)
+        engine.handle(.key(0x11), isDown: true)
+        engine.handle(.key(0x11), isDown: false)
+        engine.handle(.key(0x07), isDown: true)
+        try await wait(80)
+        engine.shutDown()
+        #expect(sink.count(two) > 0)
+    }
+
+    @Test func portalPausesForAWhile() async throws {
+        let portal = InputKey.key(0x11), enter = InputKey.key(0x24)
+        func repeats(after keys: [InputKey], change: (inout HelperConfig) -> Void = { _ in }) async throws -> Bool {
+            try await self.repeats(after: keys) {
+                $0.portalPause.waitsForStartKey = false
+                change(&$0)
+            }
+        }
+        #expect(try await !repeats(after: [portal]))
+        #expect(try await repeats(after: [portal]) { $0.portalPause.durationMs = 30 })
+        #expect(try await repeats(after: [portal]) { $0.portalPause.durationMs = 0 })
+        #expect(try await repeats(after: [portal]) { $0.portalPause.key = nil })
+        // Typed into the chat, it is only a letter.
+        #expect(try await repeats(after: [enter, portal, enter]))
+        #expect(try await repeats(after: [portal, .mouse(2)]))
+        // The end of the portal must not end a chat opened meanwhile.
+        #expect(try await !repeats(after: [portal, enter]) { $0.portalPause.durationMs = 30 })
+    }
+
+    @Test func pressingPortalAgainStartsOver() async throws {
+        let sink = RecordingSink()
+        let engine = RepeatEngine(sink: sink) { _ in }
+        var config = sampleConfig()
+        config.portalPause.waitsForStartKey = false
+        config.portalPause.durationMs = 200
+        engine.update(config: config)
+        engine.setGameActive(true)
+        engine.setRunning(true)
+        for _ in 0..<2 {
+            engine.handle(.key(0x11), isDown: true)
+            engine.handle(.key(0x11), isDown: false)
+            try await wait(130)
+        }
+        let paused = sink.count(one)  // 260 ms after the first press
+        try await wait(170)
+        engine.shutDown()
+        #expect(paused <= 1)
+        #expect(sink.count(one) > paused)
+    }
+
+    @Test func chatAlsoPausesHoldRepeatsAndSurvivesSwitchingApps() async throws {
+        let sink = RecordingSink()
+        let engine = RepeatEngine(sink: sink) { _ in }
+        var config = sampleConfig()
+        config.singleRepeats[0] = HoldRepeat(trigger: .key(0x07), key: two, intervalMs: 20)
+        engine.update(config: config)
+        engine.setGameActive(true)
+        engine.handle(.key(0x24), isDown: true)
+        engine.handle(.key(0x24), isDown: false)
+        engine.setGameActive(false)
+        engine.setGameActive(true)
+        engine.handle(.key(0x07), isDown: true)
+        try await wait(80)
+        engine.shutDown()
+        #expect(sink.count(two) == 0)
     }
 
     @Test func refusedPressesAreNotSent() async throws {

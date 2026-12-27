@@ -28,6 +28,28 @@ public struct HoldRepeat: Codable, Equatable, Sendable {
     }
 }
 
+/// Suspends every repeat after `key`, because a skill or click would cancel the
+/// town portal.
+public struct PortalPause: Codable, Equatable, Sendable {
+    public var key: InputKey? = .key(0x11)  // T, the game's default
+    /// Whether the pause lasts, in town too, until the start key is pressed.
+    public var waitsForStartKey = true
+    /// The length of the pause otherwise. 0 turns it off.
+    public var durationMs = 7_000
+
+    public init() {}
+
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        key = try values.decodeIfPresent(InputKey.self, forKey: .key)
+        durationMs = try values.decode(Int.self, forKey: .durationMs)
+        // Missing in settings saved by early 0.2.0 builds.
+        waitsForStartKey = try values.decodeIfPresent(Bool.self, forKey: .waitsForStartKey) ?? true
+    }
+
+    public var isEnabled: Bool { key != nil && (waitsForStartKey || durationMs > 0) }
+}
+
 public struct ClickGuardConfig: Codable, Equatable, Sendable {
     public var isEnabled = false
     public var resolution = GameResolution.automatic
@@ -61,8 +83,27 @@ public struct HelperConfig: Codable, Equatable, Sendable {
     public var singleRepeats = Array(repeating: HoldRepeat(), count: singleRepeatCount)
     public var pauseKeys = [InputKey?](repeating: nil, count: pauseKeyCount)
     public var clickGuard = ClickGuardConfig()
+    /// Whether opening the game's chat suspends every repeat.
+    public var pausesInChat = true
+    public var portalPause = PortalPause()
 
     public init() {}
+
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        version = try values.decode(Int.self, forKey: .version)
+        toggleKey = try values.decodeIfPresent(InputKey.self, forKey: .toggleKey)
+        leftClick = try values.decode(HoldRepeat.self, forKey: .leftClick)
+        rightClick = try values.decode(HoldRepeat.self, forKey: .rightClick)
+        selectedSetup = try values.decode(Int.self, forKey: .selectedSetup)
+        setups = try values.decode([[SkillKey]].self, forKey: .setups)
+        singleRepeats = try values.decode([HoldRepeat].self, forKey: .singleRepeats)
+        pauseKeys = try values.decode([InputKey?].self, forKey: .pauseKeys)
+        clickGuard = try values.decode(ClickGuardConfig.self, forKey: .clickGuard)
+        // Missing in settings saved by 0.1.0.
+        pausesInChat = try values.decodeIfPresent(Bool.self, forKey: .pausesInChat) ?? true
+        portalPause = try values.decodeIfPresent(PortalPause.self, forKey: .portalPause) ?? PortalPause()
+    }
 
     public var activeSkills: [SkillKey] { setups[selectedSetup] }
     /// Whether starting would repeat anything at all.
@@ -103,6 +144,7 @@ public struct HelperConfig: Codable, Equatable, Sendable {
         }
         result.pauseKeys = fit(pauseKeys, Self.pauseKeyCount, nil)
         result.selectedSetup = min(max(selectedSetup, 0), Self.setupCount - 1)
+        result.portalPause.durationMs = min(max(portalPause.durationMs, 0), Self.maximumIntervalMs)
         result.leftClick.key = .mouseLeft
         result.rightClick.key = .mouseRight
         result.leftClick.intervalMs = Self.clampInterval(leftClick.intervalMs)
@@ -123,6 +165,13 @@ public struct HelperConfig: Codable, Equatable, Sendable {
         return digits.isEmpty ? 0 : min(Int(digits) ?? .max, maximumIntervalMs)
     }
 
+    /// Keys that already control the helper and so never count as chat keys.
+    var controlKeys: Set<InputKey> {
+        Set(
+            ([toggleKey, leftClick.trigger, rightClick.trigger] + singleRepeats.map(\.trigger) + pauseKeys)
+                .compactMap { $0 })
+    }
+
     // MARK: Conflicts
 
     /// Keys that would do two jobs at once: a control key that is also another
@@ -140,6 +189,7 @@ public struct HelperConfig: Codable, Equatable, Sendable {
         add(rightClick.trigger, "rightClick")
         singleRepeats.forEach { add($0.trigger, "single") }
         pauseKeys.forEach { add($0, "pause") }
+        if portalPause.isEnabled { add(portalPause.key, "portal") }
         activeSkills.filter { $0.intervalMs > 0 }.forEach { add($0.key, "skill") }
         return Set(roles.filter { $0.value.count > 1 }.keys)
     }

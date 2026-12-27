@@ -15,6 +15,16 @@ public enum InputKey: Hashable, Sendable {
         return false
     }
 
+    static let chatToggles: Set<InputKey> = [.key(0x24), .key(0x4C)]  // Return, Num Enter
+    static let escape = InputKey.key(0x35)
+
+    /// Whether pressing it may be part of typing a message. Mouse buttons and
+    /// function keys never are.
+    var isUsedForTyping: Bool {
+        guard case .key(let code) = self else { return false }
+        return !(Self.keyNames[code] ?? "").hasPrefix("F") || code == 0x03 || code == 0x75
+    }
+
     public var displayName: String {
         switch self {
         case .key(let code):

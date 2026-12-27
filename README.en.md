@@ -10,7 +10,7 @@
 
 [한국어](README.md)
 
-<img src="docs/screenshot-en.jpg" width="640" alt="D3 NoMoreHelper window: six skill keycaps, repeat while held, pause keys and click guard">
+<img src="docs/screenshot-en.jpg" width="640" alt="D3 NoMoreHelper window: six skill keycaps, repeat while held, pause keys, chat and town portal pause, and click guard">
 
 </div>
 
@@ -31,6 +31,8 @@ This is an early version. It has not been tested thoroughly in the game itself, 
 | **6 skills × 4 setups** | Give each skill a key and an interval in milliseconds, and switch setups per class. Mouse buttons work too. |
 | **Repeat while held** | Repeats left click, right click or up to three other keys while you hold a key. Works even while stopped. |
 | **Pause keys** | While one is held, the skills you marked as pausable stop. Up to three. |
+| **Pause in chat** | Opening the chat with `Return` stops every repeat; closing it with `Return` or `Esc` resumes them. Can be turned off. |
+| **Pause for town portal** | While repeating, the portal key (`T` by default) stops every repeat until you press the start key again, so nothing cancels the portal or fires in town. It can also resume by itself after a set time. Only the key is seen, so reaching town through a map waypoint does not pause. |
 | **Click guard** | Blocks automatic clicks over the skill bar, minimap and other game interface. Follows the size of the game window. |
 | **Settings files** | Settings save automatically, and can be exported and loaded as `.d3nmh` files. |
 
@@ -92,10 +94,15 @@ tccutil reset Accessibility io.github.koreazombie.d3nomorehelper
 2. The skill keycaps start with the game's default keys (`1` to `4`, left click, right click). Enter an interval below each skill you want to repeat. `1000` is one second and `0` is off. If you changed a key in the game, click its keycap and press the new key. To choose left or right click, right-click the keycap.
 3. Go back to the game and press the Start/Stop key.
 
-The shortest interval is 10 ms. Very short intervals can keep other skills from being cast, so start high and work down. The Start/Stop key also reacts while you type in chat, so prefer `` ` ``, a function key or a side mouse button over a letter.
+The shortest interval is 10 ms. Very short intervals can keep other skills from being cast, so start high and work down. For the Start/Stop key, prefer a function key or a mouse button, which you never use while typing in chat.
+
+### If Cmd+Tab does nothing
+
+If `⌘ Tab` cannot leave full screen, the game may be blocking system shortcuts. In the game, press `Esc`, go to **Options → Mac Users** and turn off **Disable OS Keyboard Shortcuts**.
 
 ## Known limits
 
+- The app only guesses from `Return` and `Esc` whether the chat is open. Confirming a dialog with `Return`, or opening or closing the chat with the mouse, can throw it off. If the repeats stay paused, press `Return` once more. If your Start/Stop key is a mouse button or a function key, pressing it also resumes them.
 - The click guard areas are approximations based on a 1080p picture and may differ slightly from the real interface.
 - D3Helper's `.d3helper` files cannot be loaded.
 
