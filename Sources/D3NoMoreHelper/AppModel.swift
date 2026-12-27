@@ -12,6 +12,8 @@ final class AppModel {
     }
     private(set) var isRunning = false
     private(set) var suspension: Suspension?
+    /// Counts the requests to show the main window, which only a scene can open.
+    private(set) var windowRequests = 0
     private(set) var isTrusted = false
     private(set) var isGameRunning = false
     private(set) var isGameActive = false
@@ -61,6 +63,8 @@ final class AppModel {
         monitor.stop()
         engine.shutDown()
     }
+
+    func showWindow() { windowRequests += 1 }
 
     func toggleRunning() { engine.setRunning(!isRunning) }
 
